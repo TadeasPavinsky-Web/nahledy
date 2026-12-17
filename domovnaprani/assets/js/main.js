@@ -1,0 +1,54 @@
+(function(){
+var d=document;
+/* menu */
+var bg=d.querySelector('.burger'),nav=d.getElementById('nav');
+if(bg){bg.addEventListener('click',function(){var o=bg.getAttribute('aria-expanded')==='true';bg.setAttribute('aria-expanded',String(!o));nav.classList.toggle('open',!o)});
+nav.addEventListener('click',function(e){if(e.target.tagName==='A'){bg.setAttribute('aria-expanded','false');nav.classList.remove('open')}})}
+/* formulář (náhled) */
+d.querySelectorAll('form.f').forEach(function(f){f.addEventListener('submit',function(e){e.preventDefault();if(f.querySelector('.hp input').value)return;var box=f.closest('.poptavka');box.classList.add('sent');var h=box.querySelector('.ok h3');if(h){h.setAttribute('tabindex','-1');h.focus()}})});
+/* mapa až po kliknutí */
+d.querySelectorAll('[data-mapa]').forEach(function(b){b.addEventListener('click',function(){var m=b.parentNode;m.innerHTML='<iframe title="Mapa: Myslbekova 1923/9, Ostrava" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q=Myslbekova+1923%2F9,+702+00+Ostrava&output=embed"></iframe>'})});
+/* filtr realizací */
+function f(){var h=location.hash.slice(1);d.documentElement.dataset.f=(h==='byty'||h==='koupelny')?h:'vse'}
+if(d.querySelector('.filtr')){window.addEventListener('hashchange',f)}
+/* lightbox */
+var lb=d.querySelector('.lb');
+if(lb){var items=[],i=0,img=lb.querySelector('img'),cap=lb.querySelector('p');
+function vis(){return Array.prototype.filter.call(d.querySelectorAll('.stena [data-full]'),function(b){return b.offsetParent})}
+function show(){var b=items[i];img.src=b.dataset.full;img.alt=b.querySelector('img').alt;cap.textContent=b.dataset.cap||b.querySelector('img').alt}
+d.addEventListener('click',function(e){var b=e.target.closest('[data-full]');if(!b)return;items=vis();i=items.indexOf(b);show();lb.showModal()});
+lb.querySelector('.x').onclick=function(){lb.close()};
+lb.querySelector('.pr').onclick=function(){i=(i-1+items.length)%items.length;show()};
+lb.querySelector('.nx').onclick=function(){i=(i+1)%items.length;show()};
+lb.addEventListener('keydown',function(e){if(e.key==='ArrowLeft')lb.querySelector('.pr').click();if(e.key==='ArrowRight')lb.querySelector('.nx').click()});
+var sx=0;lb.addEventListener('touchstart',function(e){sx=e.touches[0].clientX},{passive:true});
+lb.addEventListener('touchend',function(e){var dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>50)(dx>0?lb.querySelector('.pr'):lb.querySelector('.nx')).click()});
+lb.addEventListener('click',function(e){if(e.target===lb||e.target.tagName==='FIGURE')lb.close()})}
+/* cookies: GA jen po souhlasu, bez ID se nespustí */
+var GA_ID='';
+var ck=d.querySelector('.ck');
+function get(){try{return localStorage.getItem('dnp-cookies')}catch(e){return null}}
+function set(v){try{localStorage.setItem('dnp-cookies',v)}catch(e){}}
+function ga(){if(!GA_ID||window.gaOn)return;window.gaOn=1;var s=d.createElement('script');s.async=1;s.src='https://www.googletagmanager.com/gtag/js?id='+GA_ID;d.head.appendChild(s);window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments)};gtag('js',new Date());gtag('config',GA_ID,{anonymize_ip:true})}
+if(ck){var s=get();if(!s)ck.classList.add('on');else if(s==='all')ga();
+ck.querySelector('[data-c=nez]').onclick=function(){set('nez');ck.classList.remove('on')};
+ck.querySelector('[data-c=all]').onclick=function(){set('all');ck.classList.remove('on');ga()};
+d.querySelectorAll('[data-cookies]').forEach(function(b){b.onclick=function(){ck.classList.add('on')}})}
+
+/* úvod: výměna fotek (PC), balíček karet (mobil) */
+var koll=d.querySelector('.koll');
+if(koll){var cards=[].slice.call(koll.querySelectorAll('.kc')),chips=[].slice.call(d.querySelectorAll('.kchips button')),n=cards.length,cur=0;
+var mob=window.matchMedia('(max-width:900px)');
+var BIG='(max-width:900px) 82vw, 30vw',SMALL='(max-width:900px) 200px, 14vw';
+cards.forEach(function(c){c.addEventListener('animationend',function(){c.classList.add('hotovo')})});
+function done(){cards.forEach(function(c){c.classList.add('hotovo')})}
+function swap(c){var m=koll.querySelector('[data-slot=m]');if(!m||m===c)return;done();var s=c.dataset.slot;c.dataset.slot='m';m.dataset.slot=s;
+ c.querySelector('img').sizes=BIG;m.querySelector('img').sizes=SMALL}
+function go(i){done();cur=(i+n)%n;cards.forEach(function(c,j){c.dataset.pos=String((j-cur+n)%n);c.querySelector('img').sizes=BIG});chips.forEach(function(b,j){b.setAttribute('aria-pressed',j===cur?'true':'false')})}
+cards.forEach(function(c,j){c.querySelector('a').addEventListener('click',function(e){
+ if(mob.matches){if(c.dataset.pos!=='0'){e.preventDefault();go(j)}}
+ else if(c.dataset.slot!=='m'){e.preventDefault();swap(c)}})});
+chips.forEach(function(b){b.addEventListener('click',function(){go(+b.dataset.i)})});
+var tx=0,ty=0;koll.addEventListener('touchstart',function(e){tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
+koll.addEventListener('touchend',function(e){var dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)){e.preventDefault();go(cur+(dx<0?1:-1))}})}
+})();
