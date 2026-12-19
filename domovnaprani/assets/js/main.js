@@ -46,13 +46,23 @@ cards.forEach(function(c){c.addEventListener('animationend',function(){c.classLi
 function done(){cards.forEach(function(c){c.classList.add('hotovo')})}
 function swap(c){var m=koll.querySelector('[data-slot=m]');if(!m||m===c)return;done();var s=c.dataset.slot;c.dataset.slot='m';m.dataset.slot=s;
  c.querySelector('img').sizes=BIG;m.querySelector('img').sizes=SMALL}
-function go(i){done();cur=(i+n)%n;cards.forEach(function(c,j){c.dataset.pos=String((j-cur+n)%n);c.querySelector('img').sizes=BIG});chips.forEach(function(b,j){b.setAttribute('aria-pressed',j===cur?'true':'false')})}
+function go(i){done();cur=(i+n)%n;cards.forEach(function(c,j){c.dataset.pos=String((j-cur+n)%n);c.querySelector('img').sizes=BIG});chips.forEach(function(b,j){b.setAttribute('aria-pressed',j===cur?'true':'false')});
+ var bar=d.querySelector('.kchips'),act=chips[cur];if(bar&&act&&bar.scrollWidth>bar.clientWidth){var l=act.offsetLeft-bar.offsetLeft-(bar.clientWidth-act.offsetWidth)/2;bar.scrollTo({left:Math.max(0,l),behavior:window.matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}}
 cards.forEach(function(c,j){c.querySelector('a').addEventListener('click',function(e){
  if(mob.matches){if(c.dataset.pos!=='0'){e.preventDefault();go(j)}}
  else if(c.dataset.slot!=='m'){e.preventDefault();swap(c)}})});
 chips.forEach(function(b){b.addEventListener('click',function(){go(+b.dataset.i)})});
-var tx=0,ty=0;koll.addEventListener('touchstart',function(e){tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
-koll.addEventListener('touchend',function(e){var dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)){e.preventDefault();go(cur+(dx<0?1:-1))}})}
+var tx=0,ty=0,dx=0,dir=0,front=null,anim=false;
+var up=0;function upAll(){if(!up){up=1;cards.forEach(function(c){c.querySelector('img').sizes=BIG})}}
+koll.addEventListener('touchstart',function(e){if(!mob.matches||anim)return;upAll();front=koll.querySelector('.kc[data-pos="0"]');tx=e.touches[0].clientX;ty=e.touches[0].clientY;dx=0;dir=0},{passive:true});
+koll.addEventListener('touchmove',function(e){if(!front)return;var x=e.touches[0].clientX-tx,y=e.touches[0].clientY-ty;if(!dir){if(Math.abs(x)<6&&Math.abs(y)<6)return;dir=Math.abs(x)>Math.abs(y)?1:2}if(dir!==1)return;dx=x;front.classList.add('drag');front.style.setProperty('transform','translate3d('+dx+'px,'+(Math.abs(dx)*.04)+'px,0) rotate('+(dx/18-1.5)+'deg)','important')},{passive:true});
+koll.addEventListener('touchend',function(){if(!front)return;var f=front;front=null;f.classList.remove('drag');
+ if(dir===1&&Math.abs(dx)>60){anim=true;var out=dx<0?-1:1;f.classList.add('pryc');f.style.setProperty('transform','translate3d('+(out*130)+'%,'+(Math.abs(dx)*.05)+'px,0) rotate('+(out*14)+'deg)','important');
+  setTimeout(function(){f.classList.remove('pryc');f.style.removeProperty('transform');go(cur+(out<0?1:-1));setTimeout(function(){anim=false},120)},320)}
+ else{f.style.removeProperty('transform')}
+ if(dir===1)suppress=Date.now()});
+var suppress=0;koll.addEventListener('click',function(e){if(Date.now()-suppress<400){e.preventDefault();e.stopPropagation()}},true);
+}
 
 /* recenze: vidět 3 (mobil 1), střídají se všechny; automaticky až po první akci uživatele */
 var k3=d.querySelector('.karty3');
