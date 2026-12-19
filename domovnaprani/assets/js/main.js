@@ -9,7 +9,7 @@ function telOk(v){var c=v.replace(/[\s]/g,'');if(!/^(\+|00)?[0-9]+$/.test(c))ret
 d.querySelectorAll('form.f input[name=telefon]').forEach(function(t){t.addEventListener('input',function(){t.setCustomValidity(t.value&&!telOk(t.value)?'Zadejte prosím platné telefonní číslo, např. 702 062 848 nebo +420 702 062 848.':'')})});
 d.querySelectorAll('form.f').forEach(function(f){f.addEventListener('submit',function(e){e.preventDefault();var t=f.querySelector('input[name=telefon]');if(t&&!telOk(t.value)){t.setCustomValidity('Zadejte prosím platné telefonní číslo, např. 702 062 848 nebo +420 702 062 848.');t.reportValidity();return}if(f.querySelector('.hp input').value)return;var box=f.closest('.poptavka');box.classList.add('sent');var h=box.querySelector('.ok h3');if(h){h.setAttribute('tabindex','-1');h.focus()}})});
 /* mapa až po kliknutí */
-d.querySelectorAll('[data-mapa]').forEach(function(b){b.addEventListener('click',function(){var m=b.parentNode;m.innerHTML='<iframe title="Mapa: Myslbekova 1923/9, Ostrava" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q=Myslbekova+1923%2F9,+702+00+Ostrava&output=embed"></iframe>'})});
+d.querySelectorAll('[data-mapa]').forEach(function(b){b.addEventListener('click',function(){var m=b.parentNode;m.innerHTML='<iframe title="Mapa: Myslbekova 1923/9, Ostrava" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?cid=15992199850251712873&hl=cs&output=embed"></iframe>'})});
 /* filtr realizací */
 function f(){var h=location.hash.slice(1);d.documentElement.dataset.f=['byty','koupelny','kuchyne','sprchy'].indexOf(h)>-1?h:'vse'}
 if(d.querySelector('.filtr')){window.addEventListener('hashchange',f)}
