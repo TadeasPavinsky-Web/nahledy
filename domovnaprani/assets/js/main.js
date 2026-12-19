@@ -5,11 +5,13 @@ var bg=d.querySelector('.burger'),nav=d.getElementById('nav');
 if(bg){bg.addEventListener('click',function(){var o=bg.getAttribute('aria-expanded')==='true';bg.setAttribute('aria-expanded',String(!o));nav.classList.toggle('open',!o)});
 nav.addEventListener('click',function(e){if(e.target.tagName==='A'){bg.setAttribute('aria-expanded','false');nav.classList.remove('open')}})}
 /* formulář (náhled) */
-d.querySelectorAll('form.f').forEach(function(f){f.addEventListener('submit',function(e){e.preventDefault();if(f.querySelector('.hp input').value)return;var box=f.closest('.poptavka');box.classList.add('sent');var h=box.querySelector('.ok h3');if(h){h.setAttribute('tabindex','-1');h.focus()}})});
+function telOk(v){var c=v.replace(/[\s]/g,'');if(!/^(\+|00)?[0-9]+$/.test(c))return false;var n=c.replace(/^(\+|00)/,'').length;return n>=9&&n<=15}
+d.querySelectorAll('form.f input[name=telefon]').forEach(function(t){t.addEventListener('input',function(){t.setCustomValidity(t.value&&!telOk(t.value)?'Zadejte prosím platné telefonní číslo, např. 702 062 848 nebo +420 702 062 848.':'')})});
+d.querySelectorAll('form.f').forEach(function(f){f.addEventListener('submit',function(e){e.preventDefault();var t=f.querySelector('input[name=telefon]');if(t&&!telOk(t.value)){t.setCustomValidity('Zadejte prosím platné telefonní číslo, např. 702 062 848 nebo +420 702 062 848.');t.reportValidity();return}if(f.querySelector('.hp input').value)return;var box=f.closest('.poptavka');box.classList.add('sent');var h=box.querySelector('.ok h3');if(h){h.setAttribute('tabindex','-1');h.focus()}})});
 /* mapa až po kliknutí */
 d.querySelectorAll('[data-mapa]').forEach(function(b){b.addEventListener('click',function(){var m=b.parentNode;m.innerHTML='<iframe title="Mapa: Myslbekova 1923/9, Ostrava" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q=Myslbekova+1923%2F9,+702+00+Ostrava&output=embed"></iframe>'})});
 /* filtr realizací */
-function f(){var h=location.hash.slice(1);d.documentElement.dataset.f=(h==='byty'||h==='koupelny')?h:'vse'}
+function f(){var h=location.hash.slice(1);d.documentElement.dataset.f=['byty','koupelny','kuchyne','sprchy'].indexOf(h)>-1?h:'vse'}
 if(d.querySelector('.filtr')){window.addEventListener('hashchange',f)}
 /* lightbox */
 var lb=d.querySelector('.lb');
@@ -55,13 +57,27 @@ koll.addEventListener('touchend',function(e){var dx=e.changedTouches[0].clientX-
 /* recenze: vidět 3 (mobil 1), střídají se všechny; automaticky až po první akci uživatele */
 var k3=d.querySelector('.karty3');
 if(k3){var rk=[].slice.call(k3.querySelectorAll('.rk')),dots=[].slice.call(d.querySelectorAll('.tecky i')),rn=rk.length,ri=0,tm=null,hover=false;
-function rset(i){k3.classList.add('sw');setTimeout(function(){rset2(i);k3.classList.remove('sw')},350)}
+function rset(i){k3.classList.add('sw');setTimeout(function(){rset2(i);requestAnimationFrame(function(){k3.classList.remove('sw')})},450)}
 function rset2(i){ri=(i+rn)%rn;rk.forEach(function(c,j){var p=(j-ri+rn)%rn;c.dataset.p=String(p);c.setAttribute('aria-hidden',p<3?'false':'true')});dots.forEach(function(t,j){t.classList.toggle('on',j===ri)})}
 d.querySelectorAll('.rv-b').forEach(function(b){b.addEventListener('click',function(){rset(ri+(+b.dataset.d));start()})});
-function start(){if(window.matchMedia('(prefers-reduced-motion:reduce)').matches)return;clearInterval(tm);tm=setInterval(function(){if(!hover&&!d.hidden)rset(ri+1)},6000)}
+function start(){if(window.matchMedia('(prefers-reduced-motion:reduce)').matches)return;clearInterval(tm);tm=setInterval(function(){if(!hover&&!d.hidden&&!d.querySelector('.rd[open]'))rset(ri+1)},6000)}
 k3.addEventListener('mouseenter',function(){hover=true});k3.addEventListener('mouseleave',function(){hover=false});
 var sx2=0;k3.addEventListener('touchstart',function(e){sx2=e.touches[0].clientX},{passive:true});
 k3.addEventListener('touchend',function(e){var dx=e.changedTouches[0].clientX-sx2;if(Math.abs(dx)>40){rset(ri+(dx<0?1:-1));start()}});
 var once=function(){start();['scroll','pointerdown','keydown'].forEach(function(t){window.removeEventListener(t,once)})};
 ['scroll','pointerdown','keydown'].forEach(function(t){window.addEventListener(t,once,{passive:true})})}
+
+/* plynulý posun na formulář tak, aby byl celý vidět */
+function cilY(){var box=d.querySelector('.fbox');var hd=d.querySelector('.hd'),lista=d.querySelector('.lista');
+var top=hd?hd.getBoundingClientRect().bottom+12:16,bot=(lista&&getComputedStyle(lista).display!=='none')?(window.innerHeight-lista.getBoundingClientRect().top)+12:16,vis=window.innerHeight-top-bot,r=box.getBoundingClientRect();
+return Math.max(0,window.scrollY+r.top-top-Math.max(0,(vis-r.height)/2))}
+function naForm(e){var box=d.querySelector('.fbox');if(!box)return;if(e)e.preventDefault();var y=cilY();var rm=window.matchMedia('(prefers-reduced-motion:reduce)').matches;window.scrollTo({top:y,behavior:rm?'auto':'smooth'});
+var fix=function(){window.removeEventListener('scrollend',fix);var y2=cilY();if(Math.abs(y2-window.scrollY)>4)window.scrollTo({top:y2,behavior:'smooth'})};if('onscrollend' in window)window.addEventListener('scrollend',fix);else setTimeout(fix,900);
+if(bg&&nav&&nav.classList.contains('open')){bg.setAttribute('aria-expanded','false');nav.classList.remove('open')}}
+d.addEventListener('click',function(e){var a=e.target.closest('a[href$="#poptavka"]');if(a&&a.getAttribute('href').split('#')[0].replace(/index\.html$/,'')===''){naForm(e)}});
+if(location.hash==='#poptavka'){window.addEventListener('load',function(){setTimeout(function(){naForm()},50)})}
+/* recenze: celá recenze přes celou obrazovku */
+var rd=d.querySelector('.rd');
+if(rd){d.addEventListener('click',function(e){var b=e.target.closest('.vice');if(!b)return;var c=b.closest('.rk');rd.querySelector('.rd-c').innerHTML=c.innerHTML;rd.showModal()});
+rd.querySelector('.rd-x').onclick=function(){rd.close()};rd.addEventListener('click',function(e){if(e.target===rd)rd.close()})}
 })();
