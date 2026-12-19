@@ -51,4 +51,17 @@ cards.forEach(function(c,j){c.querySelector('a').addEventListener('click',functi
 chips.forEach(function(b){b.addEventListener('click',function(){go(+b.dataset.i)})});
 var tx=0,ty=0;koll.addEventListener('touchstart',function(e){tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
 koll.addEventListener('touchend',function(e){var dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)){e.preventDefault();go(cur+(dx<0?1:-1))}})}
+
+/* recenze: vidět 3 (mobil 1), střídají se všechny; automaticky až po první akci uživatele */
+var k3=d.querySelector('.karty3');
+if(k3){var rk=[].slice.call(k3.querySelectorAll('.rk')),dots=[].slice.call(d.querySelectorAll('.tecky i')),rn=rk.length,ri=0,tm=null,hover=false;
+function rset(i){k3.classList.add('sw');setTimeout(function(){rset2(i);k3.classList.remove('sw')},350)}
+function rset2(i){ri=(i+rn)%rn;rk.forEach(function(c,j){var p=(j-ri+rn)%rn;c.dataset.p=String(p);c.setAttribute('aria-hidden',p<3?'false':'true')});dots.forEach(function(t,j){t.classList.toggle('on',j===ri)})}
+d.querySelectorAll('.rv-b').forEach(function(b){b.addEventListener('click',function(){rset(ri+(+b.dataset.d));start()})});
+function start(){if(window.matchMedia('(prefers-reduced-motion:reduce)').matches)return;clearInterval(tm);tm=setInterval(function(){if(!hover&&!d.hidden)rset(ri+1)},6000)}
+k3.addEventListener('mouseenter',function(){hover=true});k3.addEventListener('mouseleave',function(){hover=false});
+var sx2=0;k3.addEventListener('touchstart',function(e){sx2=e.touches[0].clientX},{passive:true});
+k3.addEventListener('touchend',function(e){var dx=e.changedTouches[0].clientX-sx2;if(Math.abs(dx)>40){rset(ri+(dx<0?1:-1));start()}});
+var once=function(){start();['scroll','pointerdown','keydown'].forEach(function(t){window.removeEventListener(t,once)})};
+['scroll','pointerdown','keydown'].forEach(function(t){window.addEventListener(t,once,{passive:true})})}
 })();
